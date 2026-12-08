@@ -1,0 +1,101 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 0 24px;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "メイリオ", Meiryo, "Hiragino Kaku Gothic ProN", Arial, sans-serif;
+  font-size: 14px;
+  color: #222;
+  background: #f7f7f7;
+}
+
+.page-header {
+  padding: 20px 20px 14px;
+  background: #eb5528;
+  color: #fff;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+main {
+  padding: 16px 20px;
+}
+
+.lead {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #555;
+}
+
+.work-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-item a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  color: #222;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.work-item a:hover {
+  border-color: #eb5528;
+  background: #fff6f2;
+}
+
+.work-item img {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #eee;
+}
+
+.work-item .title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.empty {
+  padding: 24px 0;
+  color: #888;
+  text-align: center;
+}
+
+.page-footer {
+  padding: 0 20px;
+}
+
+#close {
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #eb5528;
+  background: #fff;
+  border: 1px solid #eb5528;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#close:hover {
+  background: #fff1ea;
+}

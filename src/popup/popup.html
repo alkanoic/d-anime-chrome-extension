@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>dアニメ配信通知</h1>
+  </header>
+
+  <main class="columns">
+    <section class="block column">
+      <div class="block-head">
+        <h2>未登録の作品</h2>
+        <span id="page-status" class="status"></span>
+      </div>
+      <div id="detected" class="groups">
+        <p class="empty">読み込み中...</p>
+      </div>
+    </section>
+
+    <section class="block column">
+      <div class="block-head">
+        <h2>登録済み</h2>
+        <span id="selected-count" class="status"></span>
+      </div>
+      <div id="selected" class="groups">
+        <p class="empty">登録された作品はありません。</p>
+      </div>
+
+      <div id="stale-area" class="stale-area" hidden>
+        <div class="stale-head">
+          <span class="stale-title">このページにない登録作品</span>
+          <button id="stale-clear" class="btn-clear" type="button">まとめて解除</button>
+        </div>
+        <div id="stale" class="groups"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <button id="test-notify" class="btn btn-sub" type="button">テスト通知</button>
+    <button id="refresh" class="btn btn-main" type="button">再読込</button>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="popup.js"></script>
+</body>
+</html>
