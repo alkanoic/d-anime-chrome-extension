@@ -47,8 +47,8 @@ function empty(text) {
 function pageCheckBadge() {
   return h("span", {
     class: "page-check-badge",
-    title: "dアニメストアのページでチェック済み",
-    text: "✓ ページ"
+    title: "dアニメストアで視聴済み（再生すると付くチェック）",
+    text: "✓ チェック済み"
   });
 }
 
