@@ -8,6 +8,7 @@ const WEEKDAY_LABEL = {
   sat: "土曜",
   sun: "日曜"
 };
+const BROADCAST_DAY_SHIFT_MS = 3 * 60 * 60 * 1000;
 
 let selectedWorks = {};
 let detectedWorks = [];
@@ -97,37 +98,93 @@ function getJstDateString() {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-function groupWorks(works) {
-  const map = new Map();
-  for (const work of works) {
-    const key = `${work.groupWeekday}|${work.displayTime}`;
-    if (!map.has(key)) {
-      map.set(key, {
-        groupWeekday: work.groupWeekday,
-        displayTime: work.displayTime,
-        items: []
-      });
-    }
-    map.get(key).items.push(work);
+function getCurrentBroadcastWeekdayKey() {
+  try {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Tokyo",
+      weekday: "short"
+    });
+    const shifted = new Date(Date.now() - BROADCAST_DAY_SHIFT_MS);
+    const key = formatter.format(shifted).toLowerCase().slice(0, 3);
+    return WEEKDAY_ORDER.includes(key) ? key : "mon";
+  } catch (error) {
+    void error;
+    return "mon";
   }
-  const groups = [...map.values()];
-  groups.sort((a, b) => {
-    const wa = WEEKDAY_ORDER.indexOf(a.groupWeekday);
-    const wb = WEEKDAY_ORDER.indexOf(b.groupWeekday);
-    if (wa !== wb) {
-      return wa - wb;
-    }
-    return timeToMinutes(a.displayTime) - timeToMinutes(b.displayTime);
-  });
-  for (const group of groups) {
-    group.items.sort((a, b) => a.title.localeCompare(b.title, "ja"));
-  }
-  return groups;
 }
 
-function groupLabel(group) {
-  const label = WEEKDAY_LABEL[group.groupWeekday] || group.groupWeekday;
-  return `${label} ${group.displayTime}`;
+function orderedWeekdayKeys() {
+  const today = getCurrentBroadcastWeekdayKey();
+  const start = Math.max(0, WEEKDAY_ORDER.indexOf(today));
+  return WEEKDAY_ORDER.slice(start).concat(WEEKDAY_ORDER.slice(0, start));
+}
+
+function weekdayLabel(weekday) {
+  const base = WEEKDAY_LABEL[weekday];
+  return base ? `${base}日` : weekday;
+}
+
+function groupWorksByWeekday(works) {
+  const byWeekday = new Map();
+  for (const work of works) {
+    const weekday = work.groupWeekday;
+    if (!byWeekday.has(weekday)) {
+      byWeekday.set(weekday, new Map());
+    }
+    const byTime = byWeekday.get(weekday);
+    if (!byTime.has(work.displayTime)) {
+      byTime.set(work.displayTime, []);
+    }
+    byTime.get(work.displayTime).push(work);
+  }
+
+  const order = orderedWeekdayKeys();
+  const extra = [...byWeekday.keys()].filter((key) => !order.includes(key));
+  const sections = [];
+
+  for (const weekday of order.concat(extra)) {
+    const byTime = byWeekday.get(weekday);
+    if (!byTime) {
+      continue;
+    }
+    const timeGroups = [...byTime.entries()]
+      .map(([displayTime, items]) => ({ displayTime, items }))
+      .sort((a, b) => timeToMinutes(a.displayTime) - timeToMinutes(b.displayTime));
+    for (const group of timeGroups) {
+      group.items.sort((a, b) => a.title.localeCompare(b.title, "ja"));
+    }
+    sections.push({ weekday, timeGroups });
+  }
+  return sections;
+}
+
+function appendWeekdaySections(container, works, makeRow) {
+  const today = getCurrentBroadcastWeekdayKey();
+  for (const section of groupWorksByWeekday(works)) {
+    const heading = h("div", { class: "weekday-heading" }, [
+      h("span", { class: "weekday-name", text: weekdayLabel(section.weekday) }),
+      section.weekday === today
+        ? h("span", {
+          class: "weekday-today",
+          title: "深夜27:00（翌3:00）までは前日の扱いです",
+          text: "今日"
+        })
+        : null
+    ]);
+    const sectionEl = h("section", { class: "weekday-section" }, [heading]);
+
+    for (const timeGroup of section.timeGroups) {
+      const timeEl = h("div", { class: "time-group" }, [
+        h("div", { class: "time-label", text: timeGroup.displayTime })
+      ]);
+      for (const work of timeGroup.items) {
+        timeEl.append(makeRow(work));
+      }
+      sectionEl.append(timeEl);
+    }
+
+    container.append(sectionEl);
+  }
 }
 
 async function getSelected() {
@@ -265,15 +322,7 @@ function renderDetected() {
     return;
   }
 
-  for (const group of groupWorks(unregistered)) {
-    const groupEl = h("div", { class: "group" }, [
-      h("div", { class: "group-label", text: groupLabel(group) })
-    ]);
-    for (const work of group.items) {
-      groupEl.append(makeDetectedRow(work));
-    }
-    container.append(groupEl);
-  }
+  appendWeekdaySections(container, unregistered, makeDetectedRow);
 }
 
 function makeDetectedRow(work) {
@@ -305,6 +354,35 @@ function makeDetectedRow(work) {
   return row;
 }
 
+function makeSelectedRow(work) {
+  const link = h("a", {
+    class: "sel-title",
+    href: work.url,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    text: work.title
+  });
+
+  const metaText = work.startDate
+    ? `配信開始 ${formatDate(work.startDate)}`
+    : "配信開始日 不明";
+
+  const remove = h("button", { type: "button", class: "btn-remove", text: "解除" });
+  remove.addEventListener("click", () => {
+    delete selectedWorks[work.workId];
+    persistSelected();
+    renderAll();
+  });
+
+  return h("div", { class: "sel-row" }, [
+    h("div", { class: "sel-text" }, [
+      titleLine(link, work),
+      h("span", { class: "work-meta", text: metaText })
+    ]),
+    remove
+  ]);
+}
+
 function renderSelected() {
   const container = document.getElementById("selected");
   const count = document.getElementById("selected-count");
@@ -328,44 +406,29 @@ function renderSelected() {
     return;
   }
 
-  for (const group of groupWorks(works)) {
-    const groupEl = h("div", { class: "group" }, [
-      h("div", { class: "group-label", text: groupLabel(group) })
-    ]);
+  appendWeekdaySections(container, works, makeSelectedRow);
+}
 
-    for (const work of group.items) {
-      const link = h("a", {
-        class: "sel-title",
-        href: work.url,
-        target: "_blank",
-        rel: "noopener noreferrer",
-        text: work.title
-      });
+function makeStaleRow(work) {
+  const title = h("span", { class: "work-title", text: work.title });
+  const metaText = work.lastSeenDate
+    ? `最終確認 ${formatDate(work.lastSeenDate)}`
+    : "最終確認 未確認";
 
-      const metaText = work.startDate
-        ? `配信開始 ${formatDate(work.startDate)}`
-        : "配信開始日 不明";
+  const remove = h("button", { type: "button", class: "btn-remove", text: "解除" });
+  remove.addEventListener("click", () => {
+    delete selectedWorks[work.workId];
+    persistSelected();
+    renderAll();
+  });
 
-      const remove = h("button", { type: "button", class: "btn-remove", text: "解除" });
-      remove.addEventListener("click", () => {
-        delete selectedWorks[work.workId];
-        persistSelected();
-        renderAll();
-      });
-
-      groupEl.append(
-        h("div", { class: "sel-row" }, [
-          h("div", { class: "sel-text" }, [
-            titleLine(link, work),
-            h("span", { class: "work-meta", text: metaText })
-          ]),
-          remove
-        ])
-      );
-    }
-
-    container.append(groupEl);
-  }
+  return h("div", { class: "sel-row" }, [
+    h("div", { class: "sel-text" }, [
+      titleLine(title, work),
+      h("span", { class: "work-meta", text: metaText })
+    ]),
+    remove
+  ]);
 }
 
 function renderStale() {
@@ -396,37 +459,7 @@ function renderStale() {
     })
   );
 
-  for (const group of groupWorks(stale)) {
-    const groupEl = h("div", { class: "group" }, [
-      h("div", { class: "group-label", text: groupLabel(group) })
-    ]);
-
-    for (const work of group.items) {
-      const title = h("span", { class: "work-title", text: work.title });
-      const metaText = work.lastSeenDate
-        ? `最終確認 ${formatDate(work.lastSeenDate)}`
-        : "最終確認 未確認";
-
-      const remove = h("button", { type: "button", class: "btn-remove", text: "解除" });
-      remove.addEventListener("click", () => {
-        delete selectedWorks[work.workId];
-        persistSelected();
-        renderAll();
-      });
-
-      groupEl.append(
-        h("div", { class: "sel-row" }, [
-          h("div", { class: "sel-text" }, [
-            titleLine(title, work),
-            h("span", { class: "work-meta", text: metaText })
-          ]),
-          remove
-        ])
-      );
-    }
-
-    container.append(groupEl);
-  }
+  appendWeekdaySections(container, stale, makeStaleRow);
 }
 
 function clearStale() {

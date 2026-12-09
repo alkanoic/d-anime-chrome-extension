@@ -129,17 +129,48 @@ main {
   line-height: 1.5;
 }
 
-.group + .group {
+.weekday-section + .weekday-section {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #eee;
+  border-top: 1px solid #e5e5e5;
 }
 
-.group-label {
-  margin: 6px 0;
+.weekday-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 4px;
+  padding: 4px 8px;
+  background: #fdf1ec;
+  border-left: 3px solid #eb5528;
+  border-radius: 0 4px 4px 0;
+}
+
+.weekday-name {
   font-size: 12px;
   font-weight: 700;
   color: #eb5528;
+}
+
+.weekday-today {
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+  background: #eb5528;
+  border-radius: 3px;
+}
+
+.time-group + .time-group {
+  margin-top: 6px;
+}
+
+.time-label {
+  margin: 4px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #777;
 }
 
 .work-row {
